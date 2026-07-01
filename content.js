@@ -8,27 +8,6 @@ const suggestionBox = document.createElement("div");
 suggestionBox.className = "ai-suggestion";
 document.body.appendChild(suggestionBox);
 
-function fakeAIResponse(text) {
-  if (!text.trim()) return "";
-
-  const lowerText = text.toLowerCase().trim();
-
- 
-  if (lowerText.includes("how are you today")) {
-    return "";
-  }
-
-  if (lowerText.endsWith("hello") || lowerText.endsWith("hel")) {
-    return " how are you today?";
-  }
-
-  if (lowerText.endsWith("i want")) {
-    return " to improve my writing using AI.";
-  }
-
-  return " this is an AI autocomplete suggestion.";
-}
-
 function isTextField(element) {
   return (
     element &&
@@ -62,22 +41,38 @@ function updateSuggestion(element) {
   const text = element.value;
   const cursorPosition = element.selectionStart;
 
+  
   if (cursorPosition !== text.length) {
     currentSuggestion = "";
     suggestionBox.textContent = "";
     return;
   }
 
-  currentSuggestion = fakeAIResponse(text);
+  chrome.runtime.sendMessage(
+    {
+      type: "GET_SUGGESTION",
+      text: text,
+    },
+    (response) => {
+      if (chrome.runtime.lastError) {
+        console.error(chrome.runtime.lastError);
+        return;
+      }
 
-  if (!currentSuggestion) {
-    suggestionBox.textContent = "";
-    return;
-  }
+      currentSuggestion = response?.suggestion?.trim() || "";
 
-  positionSuggestionBox(element);
-  suggestionBox.textContent = text + currentSuggestion;
+      if (!currentSuggestion) {
+        suggestionBox.textContent = "";
+        return;
+      }
+
+      positionSuggestionBox(element);
+
+      suggestionBox.textContent = text + currentSuggestion;
+    }
+  );
 }
+
 
 document.addEventListener("input", (event) => {
   const element = event.target;
@@ -88,8 +83,9 @@ document.addEventListener("input", (event) => {
 
   debounceTimer = setTimeout(() => {
     updateSuggestion(element);
-  }, 1000); // تأخير ثانية كاملة
+  }, 1000);
 });
+
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Tab" && activeElement && currentSuggestion) {
@@ -100,36 +96,48 @@ document.addEventListener("keydown", (event) => {
     const value = activeElement.value;
 
     activeElement.value =
-      value.slice(0, start) + currentSuggestion + value.slice(end);
+      value.slice(0, start) +
+      currentSuggestion +
+      value.slice(end);
 
-    const newCursorPosition = start + currentSuggestion.length;
-    activeElement.selectionStart = newCursorPosition;
-    activeElement.selectionEnd = newCursorPosition;
+    const newCursor = start + currentSuggestion.length;
+
+    activeElement.selectionStart = newCursor;
+    activeElement.selectionEnd = newCursor;
 
     currentSuggestion = "";
     suggestionBox.textContent = "";
 
-    activeElement.dispatchEvent(new Event("input", { bubbles: true }));
+    activeElement.dispatchEvent(
+      new Event("input", { bubbles: true })
+    );
   }
 });
 
 document.addEventListener("selectionchange", () => {
-
-});
-
-window.addEventListener("scroll", () => {
-  if (activeElement) {
-    positionSuggestionBox(activeElement);
-  }
-});
-
-window.addEventListener("resize", () => {
-  if (activeElement) {
-    positionSuggestionBox(activeElement);
-  }
-});
-
-document.addEventListener("blur", () => {
   currentSuggestion = "";
   suggestionBox.textContent = "";
-}, true);
+});
+
+
+window.addEventListener("scroll", () => {
+  if (activeElement && currentSuggestion) {
+    positionSuggestionBox(activeElement);
+  }
+});
+
+
+window.addEventListener("resize", () => {
+  if (activeElement && currentSuggestion) {
+    positionSuggestionBox(activeElement);
+  }
+});
+
+document.addEventListener(
+  "blur",
+  () => {
+    currentSuggestion = "";
+    suggestionBox.textContent = "";
+  },
+  true
+);
