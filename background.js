@@ -1,0 +1,1 @@
+console.log("AI Autocomplete Extension is running");

@@ -1,0 +1,8 @@
+.ai-suggestion {
+  position: absolute;
+  color: rgba(120, 120, 120, 0.55);
+  pointer-events: none;
+  z-index: 999999;
+  white-space: pre-wrap;
+  overflow: hidden;
+}
