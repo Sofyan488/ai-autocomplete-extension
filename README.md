@@ -90,3 +90,6 @@ As users type, the extension generates AI-powered suggestions and displays them 
 - Accepting suggestions using the Tab key.
 - Reducing unnecessary AI requests using debounce.
 - Communicating between the Content Script and the Background Service Worker.
+
+#Demo Link : 
+https://drive.google.com/file/d/16uevn81Lv64UGn8X5XsDxTCM6WIFyPVw/view
